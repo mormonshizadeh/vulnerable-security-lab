@@ -1,7 +1,7 @@
 import express from "express";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { allScenarios, errorScenarios, scenarios } from "./scenarios.js";
+import { allScenarios, errorFixturesByStatus, errorScenarios, vulnerabilityManifest } from "./scenarios.js";
 
 export const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -17,6 +17,13 @@ app.get("/api/scenarios", (_req, res) => {
   res.json({ scenarios: allScenarios });
 });
 
+app.get("/api/vulnerabilities.json", (_req, res) => {
+  res.json({
+    count: vulnerabilityManifest.length,
+    vulnerabilities: vulnerabilityManifest
+  });
+});
+
 app.get("/target/", (_req, res) => {
   res.type("html").send(`<!doctype html>
 <html lang="en">
@@ -29,7 +36,13 @@ app.get("/target/", (_req, res) => {
       <li><a href="/target/cookie">Demo cookie fixture</a></li>
       <li><a href="/target/cache">Public cache fixture</a></li>
       <li><a href="/target/source-map.js">Source map fixture</a></li>
-      <li><a href="/target/errors/500">Generic server error fixture</a></li>
+      <li><a href="/target/errors/405">405 Method Not Allowed fixture</a></li>
+      <li><a href="/target/errors/429">429 Rate Limited fixture</a></li>
+      <li><a href="/target/errors/500">500 Generic Server Error fixture</a></li>
+      <li><a href="/target/errors/503">503 Service Unavailable fixture</a></li>
+      <li><a href="/target/errors/malformed-json">Malformed JSON error fixture</a></li>
+      <li><a href="/target/errors/empty-500">Empty 500 error fixture</a></li>
+      <li><a href="/target/errors/html-500">HTML 500 error fixture</a></li>
     </ul>
     <script src="/target/source-map.js"></script>
   </body>
@@ -63,20 +76,28 @@ app.get("/target/source-map.js.map", (_req, res) => {
   });
 });
 
+app.get("/target/errors/malformed-json", (_req, res) => {
+  res.status(500).type("application/json").send('{"fixture": true, "error": "truncated');
+});
+
+app.get("/target/errors/empty-500", (_req, res) => {
+  res.status(500).end();
+});
+
+app.get("/target/errors/html-500", (_req, res) => {
+  res.status(500).type("html").send("<!doctype html><html><body><h1>500 Internal Server Error</h1><p>Generic HTML error fixture.</p></body></html>");
+});
+
 app.get("/target/errors/:status", (req, res) => {
   const status = Number(req.params.status);
-  const messages = new Map([
-    [400, "The fixture request is invalid."],
-    [401, "The fixture requires authentication."],
-    [403, "The fixture denies access."],
-    [404, "The fixture resource was not found."],
-    [429, "The fixture rate limit was reached."],
-    [500, "A generic fixture server error occurred."]
-  ]);
-  const message = messages.get(status);
-  if (!message) return res.status(404).json({ fixture: true, error: "Unknown error fixture." });
-  if (status === 429) res.set("Retry-After", "30");
-  return res.status(status).json({ fixture: true, status, error: message });
+  const fixture = errorFixturesByStatus.get(status);
+  if (!fixture) return res.status(404).json({ fixture: true, error: "Unknown error fixture." });
+  if (fixture.headers) {
+    for (const [key, value] of Object.entries(fixture.headers)) {
+      res.set(key, value);
+    }
+  }
+  return res.status(status).json({ fixture: true, status, error: fixture.fixtureMessage });
 });
 
 app.post("/api/run", (req, res) => {
@@ -106,6 +127,11 @@ app.post("/api/run", (req, res) => {
   }
 
   if (errorScenarios.includes(scenario)) {
+    if (scenario.headers) {
+      for (const [key, value] of Object.entries(scenario.headers)) {
+        res.set(key, value);
+      }
+    }
     return res.status(scenario.status).json({
       simulation: true,
       scenarioId: scenario.id,

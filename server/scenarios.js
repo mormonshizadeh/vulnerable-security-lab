@@ -133,12 +133,39 @@ export const scenarios = scenarioRows.map((row) => {
 });
 
 export const errorScenarios = [
-  { id: "error-400", name: "Bad request", category: "Error Responses", status: 400, message: "The simulated request could not be processed." },
-  { id: "error-401", name: "Unauthorized", category: "Error Responses", status: 401, message: "Authentication is required in this simulated case." },
-  { id: "error-403", name: "Forbidden", category: "Error Responses", status: 403, message: "The simulated principal does not have permission." },
-  { id: "error-404", name: "Not found", category: "Error Responses", status: 404, message: "The simulated resource was not found." },
-  { id: "error-429", name: "Rate limited", category: "Error Responses", status: 429, message: "The simulated request quota has been reached." },
-  { id: "error-500", name: "Internal server error", category: "Error Responses", status: 500, message: "A simulated internal error occurred." }
+  { id: "error-400", name: "Bad request", category: "Error Responses", status: 400, message: "The simulated request could not be processed.", fixtureMessage: "The fixture request is invalid." },
+  { id: "error-401", name: "Unauthorized", category: "Error Responses", status: 401, message: "Authentication is required in this simulated case.", fixtureMessage: "The fixture requires authentication." },
+  { id: "error-403", name: "Forbidden", category: "Error Responses", status: 403, message: "The simulated principal does not have permission.", fixtureMessage: "The fixture denies access." },
+  { id: "error-404", name: "Not found", category: "Error Responses", status: 404, message: "The simulated resource was not found.", fixtureMessage: "The fixture resource was not found." },
+  { id: "error-405", name: "Method not allowed", category: "Error Responses", status: 405, message: "The simulated HTTP method is not allowed for this endpoint.", fixtureMessage: "The fixture method is not allowed.", headers: { Allow: "GET, HEAD" } },
+  { id: "error-408", name: "Request timeout", category: "Error Responses", status: 408, message: "The simulated request timed out before completion.", fixtureMessage: "The fixture request timed out." },
+  { id: "error-409", name: "Conflict", category: "Error Responses", status: 409, message: "The simulated request conflicts with the current resource state.", fixtureMessage: "The fixture detected a resource conflict." },
+  { id: "error-410", name: "Gone", category: "Error Responses", status: 410, message: "The simulated resource is permanently unavailable.", fixtureMessage: "The fixture resource is gone." },
+  { id: "error-413", name: "Payload too large", category: "Error Responses", status: 413, message: "The simulated request payload exceeds the allowed size.", fixtureMessage: "The fixture payload is too large." },
+  { id: "error-415", name: "Unsupported media type", category: "Error Responses", status: 415, message: "The simulated request media type is not supported.", fixtureMessage: "The fixture media type is unsupported." },
+  { id: "error-422", name: "Unprocessable content", category: "Error Responses", status: 422, message: "The simulated request syntax is valid but semantically invalid.", fixtureMessage: "The fixture could not process the input." },
+  { id: "error-429", name: "Rate limited", category: "Error Responses", status: 429, message: "The simulated request quota has been reached.", fixtureMessage: "The fixture rate limit was reached.", headers: { "Retry-After": "30" } },
+  { id: "error-500", name: "Internal server error", category: "Error Responses", status: 500, message: "A simulated internal error occurred.", fixtureMessage: "A generic fixture server error occurred." },
+  { id: "error-501", name: "Not implemented", category: "Error Responses", status: 501, message: "The simulated server does not support this functionality.", fixtureMessage: "The fixture functionality is not implemented." },
+  { id: "error-502", name: "Bad gateway", category: "Error Responses", status: 502, message: "The simulated upstream gateway returned an invalid response.", fixtureMessage: "The fixture upstream gateway failed." },
+  { id: "error-503", name: "Service unavailable", category: "Error Responses", status: 503, message: "The simulated service is temporarily unavailable.", fixtureMessage: "The fixture service is temporarily unavailable.", headers: { "Retry-After": "60" } },
+  { id: "error-504", name: "Gateway timeout", category: "Error Responses", status: 504, message: "The simulated upstream gateway timed out.", fixtureMessage: "The fixture upstream gateway timed out." }
 ];
+
+export const errorFixturesByStatus = new Map(
+  errorScenarios.map((item) => [item.status, item])
+);
+
+export const vulnerabilityManifest = scenarios.map((scenario) => ({
+  id: scenario.id,
+  name: scenario.name,
+  category: scenario.category,
+  endpoint: scenario.endpoint,
+  method: scenario.method,
+  cwe: scenario.cwe,
+  severity: scenario.severity,
+  expected_detection: scenario.expectedDetection,
+  remediation: scenario.remediation
+}));
 
 export const allScenarios = [...scenarios, ...errorScenarios];

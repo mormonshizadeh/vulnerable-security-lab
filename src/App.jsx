@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-const categories = ["All", "Frontend", "Backend", "Authentication", "API", "Infrastructure", "Business Logic", "Error Responses"];
+const categories = ["All", "Frontend", "Backend", "Authentication", "API", "Infrastructure", "Business Logic", "Advanced", "Error Responses"];
 
 export default function App() {
   const [scenarios, setScenarios] = useState([]);
@@ -67,6 +67,7 @@ export default function App() {
         </div>
         <div className="target-links">
           <a href="/target/" target="_blank" rel="noreferrer">Open target index <span>↗</span></a>
+          <a href="/api/vulnerabilities.json" target="_blank" rel="noreferrer">Open vulnerabilities.json <span>↗</span></a>
           <code>http://127.0.0.1:5173/target/</code>
           <small>When running with Docker, use http://127.0.0.1:4173/target/</small>
         </div>

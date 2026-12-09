@@ -1,7 +1,9 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { app } from "../server/index.js";
-import { scenarios } from "../server/scenarios.js";
+import { errorScenarios, scenarios } from "../server/scenarios.js";
 
 let server;
 let baseUrl;
@@ -98,4 +100,46 @@ test("invalid scenario and malformed JSON return safe JSON errors", async () => 
   });
   assert.equal(malformed.status, 400);
   assert.equal((await malformed.json()).error, "Malformed JSON request body.");
+});
+
+test("expanded error fixtures return expected HTTP statuses, headers, and fault formats", async () => {
+  assert.equal(errorScenarios.length, 17);
+
+  const methodNotAllowed = await fetch(`${baseUrl}/target/errors/405`);
+  assert.equal(methodNotAllowed.status, 405);
+  assert.equal(methodNotAllowed.headers.get("allow"), "GET, HEAD");
+
+  const unavailable = await fetch(`${baseUrl}/target/errors/503`);
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get("retry-after"), "60");
+
+  const malformedJson = await fetch(`${baseUrl}/target/errors/malformed-json`);
+  assert.equal(malformedJson.status, 500);
+  assert.match(malformedJson.headers.get("content-type"), /application\/json/);
+  await assert.rejects(async () => malformedJson.json());
+
+  const empty500 = await fetch(`${baseUrl}/target/errors/empty-500`);
+  assert.equal(empty500.status, 500);
+  assert.equal(await empty500.text(), "");
+
+  const html500 = await fetch(`${baseUrl}/target/errors/html-500`);
+  assert.equal(html500.status, 500);
+  assert.match(html500.headers.get("content-type"), /text\/html/);
+  assert.match(await html500.text(), /500 Internal Server Error/);
+});
+
+test("vulnerabilities.json endpoint and file match the 105-scenario manifest", async () => {
+  const response = await fetch(`${baseUrl}/api/vulnerabilities.json`);
+  assert.equal(response.status, 200);
+  const apiManifest = await response.json();
+  assert.equal(apiManifest.count, 105);
+  assert.equal(apiManifest.vulnerabilities.length, 105);
+
+  const filePath = path.resolve(process.cwd(), "vulnerabilities.json");
+  const fileManifest = JSON.parse(fs.readFileSync(filePath, "utf8"));
+  assert.deepEqual(fileManifest, apiManifest);
+  assert.ok(apiManifest.vulnerabilities.every((item) => (
+    item.id && item.name && item.category && item.endpoint && item.method &&
+    item.cwe && item.severity && item.expected_detection && item.remediation
+  )));
 });

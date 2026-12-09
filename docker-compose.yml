@@ -7,3 +7,31 @@ services:
     ports:
       - "127.0.0.1:4173:3000"
     restart: unless-stopped
+
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    profiles: ["labs"]
+    ports:
+      - "127.0.0.1:3001:3000"
+    restart: unless-stopped
+
+  bwapp:
+    image: raesene/bwapp:latest
+    profiles: ["labs"]
+    ports:
+      - "127.0.0.1:8081:80"
+    restart: unless-stopped
+
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    profiles: ["labs"]
+    ports:
+      - "127.0.0.1:8082:80"
+    restart: unless-stopped
+
+  webgoat:
+    image: webgoat/webgoat:latest
+    profiles: ["labs"]
+    ports:
+      - "127.0.0.1:8083:8080"
+    restart: unless-stopped
