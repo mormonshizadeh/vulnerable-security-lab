@@ -1,0 +1,9 @@
+services:
+  lab:
+    build: .
+    environment:
+      LAB_HOST: 0.0.0.0
+      PORT: 3000
+    ports:
+      - "127.0.0.1:4173:3000"
+    restart: unless-stopped
