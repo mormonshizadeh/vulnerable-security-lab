@@ -59,6 +59,19 @@ export default function App() {
         <div className="hero-art" aria-hidden="true"><div className="orb"><span>SAFE<br />MODE</span></div><i className="orbit orbit-one" /><i className="orbit orbit-two" /></div>
       </header>
 
+      <section className="target-box">
+        <div>
+          <p className="section-label">REAL LOCAL SCAN TARGET</p>
+          <h2>Run your scanner against the lab</h2>
+          <p>These routes have a few genuine, low-risk configuration findings. They use public fixture data only and include no login, secrets, or attack payloads.</p>
+        </div>
+        <div className="target-links">
+          <a href="/target/" target="_blank" rel="noreferrer">Open target index <span>↗</span></a>
+          <code>http://127.0.0.1:5173/target/</code>
+          <small>When running with Docker, use http://127.0.0.1:4173/target/</small>
+        </div>
+      </section>
+
       <section className="controls" aria-label="Scenario filters">
         <div>
           <p className="section-label">01 / CHOOSE A BASELINE</p>

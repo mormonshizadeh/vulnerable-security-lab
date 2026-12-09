@@ -1,6 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { app } from "../server/index.js";
+import { scenarios } from "../server/scenarios.js";
 
 let server;
 let baseUrl;
@@ -19,15 +20,37 @@ test("catalog contains safe finding and error simulations", async () => {
   const response = await fetch(`${baseUrl}/api/scenarios`);
   const data = await response.json();
   assert.equal(response.status, 200);
+  assert.equal(scenarios.length, 105);
+  assert.equal(new Set(scenarios.map((scenario) => scenario.id)).size, scenarios.length);
+  assert.ok(scenarios.every((scenario) => scenario.cwe && scenario.expectedDetection && scenario.remediation));
   assert.ok(data.scenarios.some((scenario) => scenario.cwe === "CWE-79"));
   assert.ok(data.scenarios.some((scenario) => scenario.status === 500));
+});
+
+test("local target exposes only harmless scanner fixtures", async () => {
+  const page = await fetch(`${baseUrl}/target/`);
+  const html = await page.text();
+  assert.equal(page.status, 200);
+  assert.match(html, /Harmless fixtures/);
+  assert.equal(page.headers.get("content-security-policy"), null);
+
+  const cors = await fetch(`${baseUrl}/target/cors`);
+  assert.equal(cors.headers.get("access-control-allow-origin"), "*");
+  assert.deepEqual(await cors.json(), { fixture: true, data: "public sample only" });
+
+  const cookie = await fetch(`${baseUrl}/target/cookie`);
+  assert.match(cookie.headers.get("set-cookie"), /^lab_demo=fixture; Path=\/$/);
+
+  const map = await fetch(`${baseUrl}/target/source-map.js.map`);
+  assert.equal(map.status, 200);
+  assert.match((await map.text()), /local demo fixture/);
 });
 
 test("finding simulation returns a structured record without executing payloads", async () => {
   const response = await fetch(`${baseUrl}/api/run`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ id: "unsafe-input-rendering", mode: "simulate" })
+    body: JSON.stringify({ id: "dom-based-xss", mode: "simulate" })
   });
   const data = await response.json();
   assert.equal(response.status, 200);
